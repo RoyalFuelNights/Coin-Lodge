@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Coin Lodge</title>
+<style>
+:root{--ink:#2a1a0e;--parch:#ead9b0;--wood:#4a2c17;--wood2:#6b4224;--gold:#f2c14e}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#140d09;color:var(--parch);font-family:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid #fff3;outline-offset:2px}
+.view{position:absolute;inset:0;display:none}
+.view.on{display:block}
+#scene{width:100%;height:100%;display:block}
+.plate{background:linear-gradient(#5a371e,#3a2212);border:2px solid #a67c3d;border-radius:8px;box-shadow:0 4px 14px #0009,inset 0 0 0 2px #0005}
+#menuBtn{position:fixed;top:14px;left:14px;z-index:30;width:48px;height:48px;font-size:26px}
+#purse{position:fixed;top:14px;right:14px;z-index:15;display:flex;gap:12px;padding:0 14px;height:48px;align-items:center;font-size:18px}
+.c{white-space:nowrap}
+.dot{display:inline-block;vertical-align:-3px;margin-right:5px;width:17px;height:17px;border-radius:50%;box-shadow:inset 0 0 0 2px #0004,0 1px 2px #0008}
+.g{background:radial-gradient(circle at 35% 30%,#fff1a8,#e0a422 60%,#8a5a08)}
+.s{background:radial-gradient(circle at 35% 30%,#fff,#b9c2cc 60%,#66707c)}
+.b{background:radial-gradient(circle at 35% 30%,#f6c39a,#b46a33 60%,#6a3413)}
+#shade{position:fixed;inset:0;background:#0008;z-index:35;opacity:0;pointer-events:none;transition:.25s}
+#side{overflow-y:auto;position:fixed;top:0;bottom:0;left:0;width:min(290px,85vw);z-index:40;background:linear-gradient(90deg,#2d1a0d,#4a2c17);border-right:3px solid #a67c3d;padding:22px 16px;transform:translateX(-105%);visibility:hidden;transition:transform .25s,visibility .25s}
+body.open #side{transform:none;visibility:visible}
+body.open #shade{opacity:1;pointer-events:auto}
+#side h2{margin-bottom:18px;color:var(--gold)}
+#side button{display:block;width:100%;text-align:left;padding:14px;margin-bottom:10px;font-size:18px}
+#side button.cur{border-color:var(--gold);color:var(--gold)}
+.title{position:absolute;bottom:22px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 12px}
+.btn{padding:13px 28px;font-size:19px;min-width:140px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+#caption{background:#140d09cc;padding:6px 14px;border-radius:20px;text-align:center}
+#watch{background:radial-gradient(circle at 50% 40%,#1b1d24,#07080b 75%)}
+.center{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:16px;text-align:center}
+#clock{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;font-size:clamp(46px,13vw,130px);color:#7dffb0;text-shadow:0 0 18px #2cff8877;background:#020302;border:3px solid #2a2f35;border-radius:18px;padding:18px 26px;letter-spacing:2px}
+.row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.muted{opacity:.7}
+.page{height:100%;overflow:auto;padding:84px 16px 30px;background:repeating-linear-gradient(90deg,#2b190d 0 118px,#1e1109 118px 121px)}
+.wrap{max-width:680px;margin:0 auto}
+.page h1{text-align:center;color:var(--gold);margin-bottom:18px}
+.item{background:var(--parch);color:var(--ink);border-radius:8px;padding:14px 16px;margin-bottom:12px;display:flex;gap:12px;align-items:center;justify-content:space-between;border:2px solid #a67c3d}
+.item small{display:block;margin-top:5px;font-size:15px}
+.item .btn{min-width:96px;padding:10px 16px;font-size:17px;color:var(--parch)}
+dialog{margin:auto;color:var(--ink);background:var(--parch);border:5px double #8a5a2b;border-radius:12px;padding:26px;width:min(380px,92vw);text-align:center;font-family:inherit}
+dialog::backdrop{background:#000a}
+dialog h2{margin-bottom:12px}
+dialog .loot{display:flex;justify-content:center;gap:18px;font-size:22px;margin:18px 0;flex-wrap:wrap}
+dialog .btn{color:var(--parch);margin:5px}
+.flame{transform-box:fill-box;transform-origin:50% 100%;animation:fl .7s ease-in-out infinite alternate}
+.flame.f2{animation-duration:.5s}
+@keyframes fl{to{transform:scale(.9,1.14) skewX(4deg)}}
+#bag{transition:transform 1.4s cubic-bezier(.3,1.5,.5,1) .5s}
+.drop{animation:drop .8s cubic-bezier(.5,0,1,1) both}
+@keyframes drop{0%{transform:translateY(-330px);opacity:0}15%{opacity:1}90%{opacity:1}100%{transform:none;opacity:0}}
+@media(max-width:420px){#purse{gap:8px;padding:0 10px;font-size:16px}}
+@media(prefers-reduced-motion:reduce){.flame,.drop{animation:none;display:inline}.drop{opacity:0}#bag{transition:none}}
+</style>
+</head>
+<body>
+<button id="menuBtn" class="plate" aria-label="Open menu">☰</button>
+<div id="purse" class="plate" aria-label="Your coins"></div>
+<div id="shade"></div>
+<nav id="side">
+  <h2 style="margin-top:52px">The Coin Lodge</h2>
+  <button class="plate" data-go="lodge">🏠 Lodge Room</button>
+  <button class="plate" data-go="watch">⏱️ Stopwatch</button>
+  <button class="plate" data-go="store">🛒 Store</button>
+  <button class="plate" data-go="history">📜 Purchase History</button>
+  <hr style="border-color:#a67c3d;margin:18px 0">
+  <button class="plate" id="export">💾 Export backup</button>
+  <button class="plate" id="import">📂 Import backup</button>
+  <input type="file" id="file" accept=".txt,.json,text/plain,application/json" hidden>
+</nav>
+
+<main>
+<section id="lodge" class="view on">
+<svg id="scene" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A medieval lodge room with your coin bag on a table">
+ <defs>
+  <pattern id="stone" width="120" height="80" patternUnits="userSpaceOnUse">
+   <rect width="120" height="80" fill="#2a2421"/>
+   <g fill="#52463d"><rect x="2" y="2" width="76" height="36" rx="6"/><rect x="82" y="2" width="36" height="36" rx="6"/><rect x="2" y="42" width="36" height="36" rx="6"/><rect x="42" y="42" width="76" height="36" rx="6"/></g>
+  </pattern>
+  <radialGradient id="glow"><stop offset="0" stop-color="#ffab3d" stop-opacity=".55"/><stop offset="1" stop-color="#ffab3d" stop-opacity="0"/></radialGradient>
+  <radialGradient id="vig" cx=".5" cy=".55" r=".7"><stop offset=".5" stop-opacity="0"/><stop offset="1" stop-opacity=".7"/></radialGradient>
+  <linearGradient id="sack" x1="0" x2="1"><stop offset="0" stop-color="#6e4a28"/><stop offset=".4" stop-color="#b58a55"/><stop offset="1" stop-color="#5a3a1e"/></linearGradient>
+ </defs>
+ <rect y="-640" width="1000" height="1340" fill="url(#stone)"/>
+ <g fill="#3d2413" stroke="#1d1007" stroke-width="4"><rect width="1000" height="52"/><rect x="25" y="52" width="34" height="470"/><rect x="941" y="52" width="34" height="470"/></g>
+ <rect y="510" width="1000" height="400" fill="#4a2e1a"/>
+ <path d="M0 510H1000M0 555H1000M0 610H1000M0 668H1000M180 510v45M620 510v45M390 555v55M840 555v55M130 610v58M720 610v58" stroke="#25150a" stroke-width="3" fill="none"/>
+ <!-- window -->
+ <g transform="translate(425 105)"><path d="M0 190V70Q75-40 150 70V190Z" fill="#16264a" stroke="#6d5d4f" stroke-width="12"/><circle cx="108" cy="68" r="19" fill="#f4eecb"/><g fill="#fff"><circle cx="35" cy="70" r="2"/><circle cx="55" cy="125" r="2"/><circle cx="118" cy="140" r="2"/></g><path d="M75 17V190M0 105H150" stroke="#3d2413" stroke-width="7"/><rect x="-14" y="190" width="178" height="14" fill="#6d5d4f"/></g>
+ <!-- fireplace -->
+ <g transform="translate(80 235)"><rect width="240" height="280" fill="#6b5a4c" stroke="#2a2019" stroke-width="5"/><rect x="-18" y="-22" width="276" height="30" fill="#4a2c17"/><path d="M40 280V120Q120 40 200 120V280Z" fill="#120a07"/>
+  <path class="flame" d="M75 258Q60 200 100 165Q98 200 122 180Q120 135 140 115Q142 170 168 195Q190 225 165 258Z" fill="#e8601c"/>
+  <path class="flame f2" d="M95 258Q85 220 118 195Q120 220 135 205Q160 230 145 258Z" fill="#ffd24a"/>
+  <path d="M65 272L180 250M60 250L178 272" stroke="#5b3418" stroke-width="16" stroke-linecap="round"/></g>
+ <circle cx="200" cy="440" r="250" fill="url(#glow)"/>
+ <!-- shelf and banner -->
+ <g transform="translate(690 130)"><path d="M0 0H170V220L85 180L0 220Z" fill="#7c1f1f" stroke="#d6a84a" stroke-width="5"/><circle cx="85" cy="85" r="42" fill="#d6a84a"/><path d="M85 55l9 21 23 2-17 15 5 23-20-12-20 12 5-23-17-15 23-2Z" fill="#7c1f1f"/><rect x="-14" y="-10" width="198" height="12" rx="6" fill="#2a1a0e"/></g>
+ <g transform="translate(730 410)"><rect width="180" height="14" fill="#3d2413"/><g stroke="#1d1007" stroke-width="2"><rect x="14" y="-62" width="22" height="62" fill="#355c3a"/><rect x="38" y="-52" width="18" height="52" fill="#8a3b24"/><rect x="58" y="-68" width="24" height="68" fill="#2f4667"/><path d="M125 0q-28-12-9-38v-14h18v14q19 26-9 38Z" fill="#4f9a8d"/></g></g>
+ <!-- table -->
+ <ellipse cx="500" cy="660" rx="300" ry="26" fill="#0006"/>
+ <g fill="#5c3719" stroke="#241307" stroke-width="4"><rect x="265" y="580" width="30" height="85"/><rect x="705" y="580" width="30" height="85"/><rect x="220" y="555" width="560" height="38" rx="8" fill="#7a4b25"/></g>
+ <!-- candle -->
+ <circle cx="735" cy="500" r="80" fill="url(#glow)"/><rect x="726" y="515" width="18" height="42" fill="#eadfc0"/><ellipse cx="735" cy="557" rx="24" ry="6" fill="#a67c3d"/><path class="flame" d="M735 515q-11-13 0-30q11 17 0 30Z" fill="#ffc43d"/>
+ <!-- bag: anchored at its base -->
+ <g transform="translate(500 562)"><g id="bag">
+  <path d="M-30-112C-45-90-90-75-88-35C-90 2-50 4 0 4S90 2 88-35C90-75 45-90 30-112Z" fill="url(#sack)" stroke="#2d1a0b" stroke-width="4"/>
+  <g id="mouth"></g>
+  <path d="M-30-112Q-52-135-42-142Q-22-128-10-143Q4-128 18-143Q30-128 44-140Q50-130 30-112Z" fill="#a67a48" stroke="#2d1a0b" stroke-width="4"/>
+  <path d="M-32-112Q0-102 32-112M22-108q18 18 12 38" fill="none" stroke="#d9b36a" stroke-width="6" stroke-linecap="round"/>
+  <circle cy="-48" r="22" fill="#6e4a28" stroke="#d9b36a" stroke-width="3"/><text y="-39" text-anchor="middle" font-size="27" fill="#f2c14e">⚜</text>
+ </g></g>
+ <g id="pile"></g>
+ <g id="rain"></g>
+ <rect y="-640" width="1000" height="1550" fill="url(#vig)" pointer-events="none"/>
+</svg>
+<div class="title"><div id="caption"></div><button class="plate btn" id="startWork" data-go="watch">⏱️ Start working</button></div>
+</section>
+
+<section id="watch" class="view"><div class="center">
+  <h2 id="status">Ready when you are</h2>
+  <div id="clock" role="timer">00:00:00</div>
+  <div class="row">
+    <button class="plate btn" id="pause">Start</button>
+    <button class="plate btn" id="stop">Stop</button>
+  </div>
+  <div class="muted" id="pending"></div>
+</div></section>
+
+<section id="store" class="view"><div class="page"><div class="wrap"><h1>The Merchant's Store</h1><div id="goods"></div></div></div></section>
+<section id="history" class="view"><div class="page"><div class="wrap"><h1>Purchase History</h1><div id="log"></div></div></div></section>
+</main>
+
+<dialog id="dlg"><h2 id="dTitle"></h2><div id="dBody"></div><div id="dBtns"></div></dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+const DEMO=location.hash==='#demo';           // 1 real second = 1 minute, saved separately
+const KEY=DEMO?'coinLodgeDemo':'coinLodge';
+const SILVER=60, GOLD=600;
+const GOODS=[
+ ['📺','Watch a 30 min episode',SILVER],
+ ['🎲','Play a game for 30 min',SILVER],
+ ['🔧','Up to $25 of electronic supplies/tools for inventing',GOLD],
+ ['📚','Up to $50 of new books',5*GOLD],
+ ['🧥','Up to $50 of new clothing',5*GOLD]];
+
+let state={coins:0,history:[],elapsed:0,since:null};
+try{Object.assign(state,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
+
+let shown=state.coins;   // what the bag currently displays, so changes can animate in the lodge
+let view='lodge';
+
+const split=n=>({g:Math.floor(n/GOLD),s:Math.floor(n%GOLD/SILVER),b:n%SILVER});
+const names={g:'Gold',s:'Silver',b:'Bronze'};
+function coinsHTML(n,{all=false,words=false}={}){
+  const p=split(n);
+  let keys=['g','s','b'].filter(k=>all||p[k]);
+  if(!keys.length)keys=['b'];
+  return keys.map(k=>`<span class="c" title="${names[k]}"><i class="dot ${k}"></i>${p[k]}${words?' '+names[k]:''}</span>`).join(' ');
+}
+
+const COL={g:['#f2c14e','#8a5a08'],s:['#cfd6de','#66707c'],b:['#c47a42','#6a3413']};
+const coin=(x,y,k,rx=15,ry=6)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${COL[k][0]}" stroke="${COL[k][1]}" stroke-width="2"/>`;
+
+function drawBag(n){
+  // grows quickly at first, then slows; largest at about 10 gold
+  const t=Math.min(1,Math.sqrt(n/(10*GOLD)));
+  $('bag').style.transform=`scale(${.65+.85*t},${n?.7+.85*t:.45})`;
+  const p=split(n);
+  $('mouth').innerHTML=n>=SILVER?[[-16,-116],[2,-121],[18,-115]].map(([x,y])=>coin(x,y,p.g?'g':'s',13,9)).join(''):'';
+  // loose coins on the table: gold and silver in stacks at left, bronze at right
+  let h='';
+  const stacks=(count,k,x,dir)=>{for(let i=0;i<count;i++)h+=coin(x+dir*Math.floor(i/10)*30,552-(i%10)*7,k)};
+  stacks(Math.min(p.g,30),'g',335,-1);
+  stacks(p.s,'s',365,1);
+  stacks(p.b,'b',640,1);
+  $('pile').innerHTML=h;
+  $('caption').innerHTML=n?`Your bag holds ${coinsHTML(n,{words:true})}`:'Your bag is empty. Time to earn some coin!';
+}
+
+function rain(diff){
+  const p=split(diff);
+  const kinds=[...Array(Math.min(p.g,10)).fill('g'),...Array(p.s).fill('s'),...Array(Math.min(p.b,15)).fill('b')];
+  $('rain').innerHTML=kinds.map((k,i)=>`<g class="drop" style="animation-delay:${i*.07}s">${coin(470+Math.random()*60,430,k,14,11)}</g>`).join('');
+}
+
+function renderPurse(){$('purse').innerHTML=coinsHTML(state.coins,{all:true})}
+
+function renderStore(){
+  $('goods').innerHTML=GOODS.map(([icon,name,cost],i)=>{
+    const short=cost-state.coins;
+    return `<div class="item"><div><b>${icon} ${name}</b><small>Price: ${coinsHTML(cost,{words:true})}</small>${short>0?`<small>Need ${coinsHTML(short,{words:true})} more</small>`:''}</div><button class="plate btn" data-buy="${i}" ${short>0?'disabled':''}>Buy</button></div>`}).join('');
+}
+
+function renderHistory(){
+  $('log').innerHTML=state.history.length?state.history.map(h=>`<div class="item"><div><b>${h.icon} ${h.name}</b><small>${new Date(h.at).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})}</small></div><div>${coinsHTML(h.cost)}</div></div>`).join(''):'<p style="text-align:center">No purchases yet.</p>';
+}
+
+const elapsedMs=()=>state.elapsed+(state.since?(Date.now()-state.since)*(DEMO?60:1):0);
+function tick(){
+  const ms=elapsedMs(),sec=Math.floor(ms/1000);
+  const time=[sec/3600,sec/60%60,sec%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':');
+  $('clock').textContent=time;
+  const running=!!state.since, started=running||state.elapsed>0;
+  $('status').textContent=running?'Working…':started?'Paused':'Ready when you are';
+  $('pause').textContent=running?'Pause':started?'Resume':'Start';
+  $('stop').disabled=!started;
+  $('pending').innerHTML=`This session: ${coinsHTML(Math.floor(ms/60000),{words:true})}`;
+  $('startWork').textContent=started?`⏱️ ${time}${running?'':' (paused)'}`:'⏱️ Start working';
+}
+
+function go(v){
+  view=v;
+  document.body.classList.remove('open');
+  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));
+  document.querySelectorAll('#side button').forEach(e=>e.classList.toggle('cur',e.dataset.go===v));
+  $('rain').innerHTML='';
+  if(v==='lodge'){
+    if(state.coins>shown)rain(state.coins-shown);
+    // wait a frame so the bag animates from its old size
+    requestAnimationFrame(()=>requestAnimationFrame(()=>drawBag(state.coins)));
+    shown=state.coins;
+  }
+  if(v==='store')renderStore();
+  if(v==='history')renderHistory();
+}
+
+function ask(title,body,buttons){
+  $('dTitle').textContent=title;$('dBody').innerHTML=body;$('dBtns').innerHTML='';
+  buttons.forEach(([label,fn])=>{
+    const b=document.createElement('button');b.className='plate btn';b.textContent=label;
+    b.onclick=()=>{$('dlg').close();fn&&fn()};$('dBtns').append(b);
+  });
+  $('dlg').showModal();
+}
+
+$('pause').onclick=()=>{
+  if(state.since){state.elapsed=elapsedMs();state.since=null}else state.since=Date.now();
+  save();tick();
+};
+
+$('stop').onclick=()=>{
+  const ms=elapsedMs(),earned=Math.floor(ms/60000);
+  state.coins+=earned;state.elapsed=0;state.since=null;
+  save();tick();renderPurse();
+  const m=earned%60,h=Math.floor(earned/60);
+  ask(earned?'Coins earned!':'No coins yet',
+    earned?`<p>For ${h?h+' hr ':''}${m} min of work</p><div class="loot">${coinsHTML(earned,{words:true})}</div>`:'<p style="margin-bottom:14px">You need at least 1 full minute to earn a Bronze coin.</p>',
+    [['Return to lodge',()=>go('lodge')]]);
+};
+
+$('goods').onclick=e=>{
+  const b=e.target.closest('[data-buy]');if(!b)return;
+  const [icon,name,cost]=GOODS[b.dataset.buy];
+  ask('Make this purchase?',`<p>${icon} ${name}</p><div class="loot">${coinsHTML(cost,{words:true})}</div>`,[
+    ['Buy',()=>{
+      if(state.coins<cost)return;
+      state.coins-=cost;state.history.unshift({icon,name,cost,at:Date.now()});
+      save();renderPurse();renderStore();
+      ask('Enjoy your reward!',`<p style="margin-bottom:14px">${icon} ${name}</p>`,[['Keep shopping'],['Return to lodge',()=>go('lodge')]]);
+    }],
+    ['Cancel']]);
+};
+
+const closeMenu=()=>document.body.classList.remove('open');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+$('export').onclick=async()=>{
+  closeMenu();
+  // a running stopwatch is saved as paused, so time after the backup is not counted
+  const data={app:'coin-lodge',coins:state.coins,history:state.history,elapsed:elapsedMs()};
+  const d=new Date(),day=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(v=>String(v).padStart(2,'0')).join('-');
+  const file=new File([JSON.stringify(data)],`coin-lodge-backup-${day}.txt`,{type:'text/plain'});
+  // phones: open the share sheet (Save to Files, Drive, etc.)
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+};
+
+$('import').onclick=()=>{closeMenu();$('file').click()};
+$('file').onchange=async()=>{
+  const f=$('file').files[0];$('file').value='';if(!f)return;
+  let d;
+  try{
+    d=JSON.parse(await f.text());
+    const num=v=>Number.isSafeInteger(v)&&v>=0;
+    if(d.app!=='coin-lodge'||!num(d.coins)||!num(d.elapsed)||!Array.isArray(d.history)||!d.history.every(h=>h&&num(h.cost)&&num(h.at)))throw 0;
+  }catch(e){ask('Could not import','<p style="margin-bottom:14px">That file is not a Coin Lodge backup. Nothing was changed.</p>',[['OK']]);return}
+  ask('Replace your coins?',`<p>Backup holds</p><div class="loot">${coinsHTML(d.coins,{words:true})}</div><p>You have now</p><div class="loot">${coinsHTML(state.coins,{words:true})}</div><p style="margin-bottom:14px">Your coins, history and stopwatch will be replaced.</p>`,[
+    ['Import',()=>{
+      state={coins:d.coins,elapsed:d.elapsed,since:null,history:d.history.map(h=>({icon:esc(h.icon),name:esc(h.name),cost:h.cost,at:h.at}))};
+      shown=state.coins;save();renderPurse();tick();go('lodge');
+    }],
+    ['Cancel']]);
+};
+
+$('menuBtn').onclick=()=>document.body.classList.toggle('open');
+$('shade').onclick=()=>document.body.classList.remove('open');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('open')});
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+addEventListener('hashchange',()=>location.reload());
+
+// tall screens: zoom out so the whole table and all coin stacks stay visible
+const fit=()=>$('scene').setAttribute('viewBox',innerWidth/innerHeight<.85?'220 -240 560 1040':'0 0 1000 700');
+addEventListener('resize',fit);fit();
+renderPurse();drawBag(state.coins);tick();setInterval(tick,250);
+</script>
+</body>
+</html>
